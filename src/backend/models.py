@@ -26,6 +26,5 @@ class Message(Base):
     message_contenu = Column(Text, nullable=False)
     date_envoi = Column(DateTime, default=datetime.now, nullable=False)
 
-    # ⚠️ LES NOMS DANS back_populates DOIVENT EXISTER DANS UTILISATEUR
     expediteur = relationship("Utilisateur", foreign_keys=[expediteur_id], back_populates="messages_envoyes")
     destinataire = relationship("Utilisateur", foreign_keys=[destinataire_id], back_populates="messages_recus")

@@ -18,10 +18,8 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 60))
 
-# Indique à FastAPI quel endpoint fournit le token JWT (utilisé par Swagger /docs)
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
-# Initialisation du gestionnaire de hachage avec Bcrypt
 password_hash = PasswordHash((BcryptHasher(),))
 
 def hash_password(password: str) -> str:
@@ -53,7 +51,6 @@ def get_current_user(
     )
     
     try:
-        # Décodage du jeton avec la clé secrète
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id: str = payload.get("sub")
         if user_id is None:
@@ -61,7 +58,6 @@ def get_current_user(
     except jwt.PyJWTError:
         raise credentials_exception
 
-    # Recherche de l'utilisateur en BDD
     user = db.query(models.Utilisateur).filter(models.Utilisateur.user_id == int(user_id)).first()
     if user is None:
         raise credentials_exception

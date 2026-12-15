@@ -1,16 +1,22 @@
+
 .chat-container {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   font-family: Arial, sans-serif;
+  min-width: 0;
+  overflow: hidden;
 }
 
 /* Barre latérale */
 .sidebar {
   width: 300px;
+  flex-shrink: 0;
   border-right: 1px solid #ccc;
   display: flex;
   flex-direction: column;
   background-color: #f8f9fa;
+  min-height: 0;
 }
 
 .sidebar-header {
@@ -35,6 +41,7 @@
 .user-list-container {
   flex: 1;
   overflow-y: auto;
+  min-height: 0;
 }
 
 .user-list-title {
@@ -92,8 +99,10 @@
 /* Zone principale de chat */
 .chat-main {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
 .chat-header {
@@ -111,6 +120,7 @@
 
 .chat-messages {
   flex: 1;
+  min-height: 0;
   padding: 20px;
   overflow-y: auto;
   background-color: #ffffff;
@@ -148,6 +158,7 @@
 .message-text {
   margin: 0;
   word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .message-time {
@@ -163,10 +174,12 @@
   padding: 15px;
   border-top: 1px solid #ccc;
   background-color: #f8f9fa;
+  min-width: 0;
 }
 
 .chat-input {
   flex: 1;
+  min-width: 0;
   padding: 10px 14px;
   border-radius: 20px;
   border: 1px solid #ccc;
@@ -182,6 +195,7 @@
   border-radius: 20px;
   cursor: pointer;
   font-weight: bold;
+  flex-shrink: 0;
 }
 
 .placeholder-container {
@@ -190,4 +204,133 @@
   align-items: center;
   justify-content: center;
   color: #6c757d;
+  min-width: 0;
+}
+
+/* Adaptation tablette et téléphone */
+@media screen and (max-width: 768px) {
+  .chat-container {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .sidebar {
+    width: 35%;
+    min-width: 120px;
+  }
+
+  .sidebar-header {
+    padding: 12px;
+  }
+
+  .user-item {
+    padding: 12px 10px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .chat-header {
+    padding: 12px;
+  }
+
+  .chat-messages {
+    padding: 12px;
+  }
+
+  .message-bubble {
+    max-width: 85%;
+  }
+
+  .chat-form {
+    padding: 10px;
+  }
+
+  .btn-send {
+    padding: 10px 14px;
+  }
+}
+
+/* Petits écrans */
+@media screen and (max-width: 480px) {
+  .sidebar {
+    width: 110px;
+    min-width: 110px;
+  }
+
+  .sidebar-header {
+    padding: 10px 8px;
+  }
+
+  .sidebar-header h3 {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .btn-logout {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .user-list-title {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+
+  .user-item {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+
+  .status-container {
+    gap: 4px;
+  }
+
+  .status-text {
+    font-size: 10px;
+  }
+
+  .status-indicator {
+    width: 8px;
+    height: 8px;
+  }
+
+  .chat-header {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .chat-header h3 {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .chat-messages {
+    padding: 10px;
+  }
+
+  .message-bubble {
+    max-width: 90%;
+    padding: 9px 11px;
+    font-size: 14px;
+  }
+
+  .message-time {
+    font-size: 10px;
+  }
+
+  .chat-form {
+    padding: 8px;
+  }
+
+  .chat-input {
+    padding: 9px 10px;
+    margin-right: 6px;
+    font-size: 14px;
+  }
+
+  .btn-send {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
 }

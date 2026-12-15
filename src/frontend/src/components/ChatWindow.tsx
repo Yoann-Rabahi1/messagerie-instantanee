@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import API from '../services/api'; // Adaptez le chemin selon l'emplacement de votre fichier api.ts
 import type { Utilisateur, Message } from '../types';
 import './ChatWindow.css';
 
@@ -7,6 +8,12 @@ interface ChatWindowProps {
   token: string;
   onLogout: () => void;
 }
+
+// Construit automatiquement l'URL WebSocket à partir de baseURL (http://... -> ws://...)
+const getWsBaseUrl = (): string => {
+  const base = API.defaults.baseURL || 'http://localhost:8000';
+  return base.replace(/^http/i, 'ws').replace(/\/+$/, '');
+};
 
 export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLogout }) => {
   const [users, setUsers] = useState<Utilisateur[]>([]);
@@ -18,7 +25,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLo
   const socketRef = useRef<WebSocket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Défilement automatique vers le dernier message
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -27,28 +33,23 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLo
     scrollToBottom();
   }, [messages]);
 
-  // 1. Récupération de tous les utilisateurs
+  // 1. Récupération de tous les utilisateurs via API (JWT injecté automatiquement)
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const response = await fetch('http://localhost:8000/api/utilisateurs', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-
-        if (response.status === 401) {
-          onLogout();
-          return;
+        const response = await API.get<Utilisateur[]>('/api/utilisateurs');
+        const otherUsers = response.data.filter(
+          (u) => Number(u.user_id) !== Number(currentUser.user_id)
+        );
+        setUsers(otherUsers);
+      } catch (error: unknown) {
+        if (typeof error === 'object' && error !== null && 'response' in error) {
+          const status = (error as { response?: { status?: number } }).response?.status;
+          if (status === 401) {
+            onLogout();
+            return;
+          }
         }
-
-        if (response.ok) {
-          const data: Utilisateur[] = await response.json();
-          // Exclure l'utilisateur courant de la liste
-          const otherUsers = data.filter(
-            (u) => Number(u.user_id) !== Number(currentUser.user_id)
-          );
-          setUsers(otherUsers);
-        }
-      } catch (error) {
         console.error('Erreur lors de la récupération des utilisateurs:', error);
       }
     };
@@ -58,26 +59,22 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLo
     }
   }, [currentUser, token, onLogout]);
 
-  // 2. Récupération de l'historique de conversation
+  // 2. Récupération de l'historique de conversation via API
   useEffect(() => {
     if (!selectedUser || !token) return;
 
     const fetchMessages = async () => {
       try {
-        const response = await fetch(`http://localhost:8000/messages/${selectedUser.user_id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-
-        if (response.status === 401) {
-          onLogout();
-          return;
+        const response = await API.get<Message[]>(`/messages/${selectedUser.user_id}`);
+        setMessages(response.data);
+      } catch (error: unknown) {
+        if (typeof error === 'object' && error !== null && 'response' in error) {
+          const status = (error as { response?: { status?: number } }).response?.status;
+          if (status === 401) {
+            onLogout();
+            return;
+          }
         }
-
-        if (response.ok) {
-          const data: Message[] = await response.json();
-          setMessages(data);
-        }
-      } catch (error) {
         console.error('Erreur lors de la récupération des messages:', error);
       }
     };
@@ -85,21 +82,21 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLo
     fetchMessages();
   }, [selectedUser, token, onLogout]);
 
-  // 3. Connexion WebSocket unique (Gestion présence + Messages temps réel)
+  // 3. Connexion WebSocket dérivée de API.defaults.baseURL
   useEffect(() => {
     if (!currentUser?.user_id) return;
 
-    const ws = new WebSocket(`ws://localhost:8000/ws/${currentUser.user_id}`);
+    const wsUrl = `${getWsBaseUrl()}/ws/${currentUser.user_id}`;
+    const ws = new WebSocket(wsUrl);
 
     ws.onopen = () => {
-      console.log('WebSocket connecté');
+      console.log('WebSocket connecté sur', wsUrl);
     };
 
     ws.onmessage = (event: MessageEvent) => {
       try {
         const data = JSON.parse(event.data);
 
-        // A. Mise à jour de la liste des utilisateurs en ligne
         if (data.type === 'online_users' && Array.isArray(data.users)) {
           setOnlineUsers(new Set(data.users.map((id: number | string) => Number(id))));
         } else if (data.type === 'user_status') {
@@ -113,13 +110,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLo
             }
             return updated;
           });
-        }
-        // B. Réception d'un nouveau message
-        else if (data.type === 'chat_message' || data.message_id) {
+        } else if (data.type === 'chat_message' || data.message_id) {
           const receivedMsg: Message = data.message || data;
 
           setMessages((prevMessages) => {
-            // Remplace un message temporaire (même ID ou même contenu récent) ou évite les doublons
             const exists = prevMessages.some(
               (m) =>
                 m.message_id === receivedMsg.message_id ||
@@ -138,7 +132,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLo
               );
             }
 
-            // Affiche le message si la discussion avec cet utilisateur est active
             if (
               selectedUser &&
               (Number(receivedMsg.expediteur_id) === Number(selectedUser.user_id) ||
@@ -177,7 +170,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLo
 
     const content = newMessage.trim();
 
-    // ID temporaire unique
     const tempId = Date.now();
     const tempMessage: Message = {
       message_id: tempId,
@@ -187,11 +179,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLo
       date_envoi: new Date().toISOString(),
     };
 
-    // 1. Mise à jour immédiate de l'interface locale
     setMessages((prev) => [...prev, tempMessage]);
     setNewMessage('');
 
-    // 2. Envoi via WebSocket
     const payload = {
       destinataire_id: selectedUser.user_id,
       message_contenu: content,
@@ -206,7 +196,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLo
 
   return (
     <div className="chat-container">
-      {/* Barre latérale */}
       <div className="sidebar">
         <div className="sidebar-header">
           <h3>
@@ -249,7 +238,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ currentUser, token, onLo
         </div>
       </div>
 
-      {/* Zone de chat principale */}
       <div className="chat-main">
         {selectedUser ? (
           <>
