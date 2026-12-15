@@ -63,7 +63,7 @@ Assurez-vous que le fichier src/.env contient bien les variables de connexion à
 
 ```sh
 cd src/backend
-src/backend> fastapi dev
+src/backend> uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 ## IV) Installation et lancement du Frontend (React + TS)
@@ -80,7 +80,19 @@ npm install
 
 ### 3. Lancez l'application cliente en mode développement (avec --host pour autoriser l'accès depuis un second appareil sur le même réseau Wi-Fi) :
 ```sh
-src/frontend> npm run dev -- --host
+src/frontend> npm run dev
 ```
 
 L'interface est accessible sur http://localhost:5173 (et via l'adresse IP locale affichée dans le terminal pour un appareil mobile).
+
+## Scénario de démonstration (Deux appareils distincts)
+
+1. Appareil A (ex. : Ordinateur portable) : ouvrez http://localhost:5173, créez un Utilisateur 1 et connectez-vous.
+
+2. Appareil B (ex. : Smartphone ou second ordinateur) : ouvrez http://<IP_DU_RESEAU_LOCAL_DU_PC>:5173, créez un Utilisateur 2 et connectez-vous.
+
+3. Présence en temps réel : les deux utilisateurs apparaissent immédiatement en ligne sur chaque appareil.
+
+4. Messagerie instantanée : envoyez un message depuis A $\rightarrow$ réception immédiate sur B sans rafraîchissement (et réciproquement).
+
+5. Persistance MySQL et reconnexion : déconnectez A, envoyez un message depuis B, puis reconnectez A $\rightarrow$ l'historique complet est restauré depuis la base MySQL via l'API REST.
